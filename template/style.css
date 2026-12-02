@@ -140,7 +140,7 @@ em { font-style: normal; color: var(--yellow); }
   padding-left: 58px; position: relative;
 }
 .bullets li::before {
-  content: '⛏'; position: absolute; left: 0; top: 2px; font-size: 38px;
+  content: '♥'; color: var(--red); position: absolute; left: 0; top: 2px; font-size: 38px;
 }
 .bullets li b { color: var(--red); font-weight: 900; }
 
