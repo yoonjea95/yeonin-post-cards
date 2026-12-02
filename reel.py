@@ -47,17 +47,19 @@ html, body { width: 1080px; height: 1920px; }
   color: var(--green); font-weight: 900; font-size: 22px; letter-spacing: -1px; }
 .reel .stamp b { font-size: 56px; line-height: 1; }
 .reel .heart { position: absolute; color: var(--red); opacity: .35; font-weight: 900; }
-.reel .big { position: absolute; left: 70px; width: 780px; top: 860px; min-height: 300px;
+/* 큰 글씨·쪽지·핸들은 위에서부터 차례로 쌓아서 큰 글씨가 길어져도 겹치지 않게 */
+.reel .stack { position: absolute; left: 70px; top: 860px; width: 780px; display: flex; flex-direction: column; gap: 32px; }
+.reel .big { min-height: 300px;
   background: var(--green); color: #fff; border-radius: 36px; padding: 44px 48px;
   font-family: 'Black Han Sans', sans-serif; font-size: 88px; line-height: 1.18; word-break: keep-all;
   box-shadow: 0 14px 0 rgba(0,0,0,.18); display: flex; align-items: center; }
 /* 작은 글씨: 흰 쪽지. 비어 있으면 숨김 */
-.reel .say { position: absolute; left: 70px; width: 780px; top: 1215px; min-height: 140px;
+.reel .say { min-height: 140px;
   background: #fff; border-radius: 28px; padding: 26px 40px; box-shadow: 0 8px 0 rgba(142,59,90,.10);
   font-size: 44px; font-weight: 800; line-height: 1.4; color: var(--ink);
   display: flex; align-items: center; word-break: keep-all; }
 .reel .say:has(> div:empty) { display: none; }
-.reel .handle { position: absolute; left: 70px; top: 1385px; font-size: 30px; font-weight: 800; color: var(--brown); }
+.reel .handle { font-size: 30px; font-weight: 800; color: var(--brown); }
 """
 
 
@@ -74,9 +76,11 @@ def scene_html(big, say, handle, art=""):
   <span class="heart" style="left:960px;top:1330px;font-size:48px;transform:rotate(-8deg)">♥</span>
   <div class="art"{art_style(art)}></div>
   <div class="stamp"><b>💌</b>연인우체국</div>
-  <div class="big"><div>{lines(big)}</div></div>
-  <div class="say"><div>{fmt(say)}</div></div>
-  <div class="handle">{fmt(handle)}</div>
+  <div class="stack">
+    <div class="big"><div>{lines(big)}</div></div>
+    <div class="say"><div>{fmt(say)}</div></div>
+    <div class="handle">{fmt(handle)}</div>
+  </div>
 </div>
 </body></html>
 """
