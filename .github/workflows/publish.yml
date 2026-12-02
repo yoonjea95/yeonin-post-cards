@@ -1,0 +1,72 @@
+name: Instagram 자동 게시
+
+on:
+  schedule:
+    - cron: "5,35 * * * *"   # 30분마다 확인 (UTC 기준, 실제 실행은 몇 분 늦을 수 있음)
+  push:
+    paths: ["queue/*.json"]   # 핸드폰에서 원고를 올리면 바로 렌더링 (게시는 시간이 됐을 때만)
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "지금 바로 게시할 queue 폴더 이름 (비우면 시간이 된 게시물 1개)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 최신 상태로 맞추기 (중복 게시 방지)
+        run: |
+          git pull --ff-only origin "${GITHUB_REF_NAME}"
+          echo "IMAGE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      # queue/2026-12-01_0700_제목.json 하나만 올리면: posts/제목.json 으로 옮기고 queue/2026-12-01_0700_제목/ 에 PNG·caption.txt 생성
+      - name: 원고(JSON) 렌더링
+        run: |
+          shopt -s nullglob
+          files=(queue/*.json)
+          [ ${#files[@]} -eq 0 ] && exit 0
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji
+          # 릴스 원고("scenes")가 있으면 영상 도구도 설치
+          if grep -l '"scenes"' "${files[@]}" >/dev/null; then sudo apt-get install -y -qq ffmpeg; fi
+          for f in "${files[@]}"; do
+            base=$(basename "$f" .json)
+            if [[ ! $base =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4})_(.+)$ ]]; then
+              echo "::error::$f 이름은 YYYY-MM-DD_HHMM_제목.json 형식이어야 합니다"; exit 1
+            fi
+            mkdir -p posts && git mv -f "$f" "posts/${BASH_REMATCH[2]}.json"
+            python3 render.py "posts/${BASH_REMATCH[2]}.json" --queue "${BASH_REMATCH[1]}"
+          done
+          git config user.name "yeonin-post-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A queue posts
+          git commit -m "원고 렌더링"
+          git push
+          echo "IMAGE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: 게시
+        if: github.ref_name == github.event.repository.default_branch  # 시험용 브랜치에서는 렌더링만
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python3 publish.py --folder "${{ github.event.inputs.folder }}"
+
+      - name: 게시 기록 저장
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "yeonin-post-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A queue published
+            git commit -m "게시 완료 기록"
+            git push
+          fi
