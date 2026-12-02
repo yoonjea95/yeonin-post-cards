@@ -31,17 +31,33 @@ FADE = 1.5  # 끝에서 음악이 줄어드는 시간(초)
 # 1080x1920 에서 위 230px, 아래 480px(캡션·음악 표시), 오른쪽 230px(버튼)은 가려지므로 비워 둔다.
 REEL_CSS = """
 html, body { width: 1080px; height: 1920px; }
-.reel { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); }
-.reel .art { position: absolute; left: 0; top: 230px; width: 1080px; height: 560px;
-  background: url('../../assets/cover.webp') no-repeat center top / 1080px auto; }
-.reel .big { position: absolute; left: 70px; width: 780px; top: 820px; min-height: 300px;
+/* 바탕: 위에서 아래로 연분홍 그라데이션 + 옅은 물방울 무늬 */
+.reel { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+  background:
+    radial-gradient(circle, rgba(229,71,107,.10) 6px, transparent 7px) 0 0 / 64px 64px,
+    linear-gradient(180deg, #FFD9E3 0%, #FFEFF2 45%, #FFF7F5 100%); }
+/* 그림: 엽서처럼 흰 카드 + 안쪽 점선 테두리 + 살짝 기울인 우표 */
+.reel .art { position: absolute; left: 70px; top: 250px; width: 940px; height: 560px;
+  background: #fff url('../../assets/cover.webp') no-repeat center / 880px auto;
+  border-radius: 40px; box-shadow: 0 18px 0 rgba(142,59,90,.12), 0 30px 60px rgba(142,59,90,.18); }
+.reel .art::before { content: ''; position: absolute; inset: 16px; border: 4px dashed #F6C3D2; border-radius: 28px; }
+.reel .stamp { position: absolute; left: 862px; top: 214px; width: 128px; height: 148px; transform: rotate(8deg);
+  background: #fff; border: 6px dotted var(--red); border-radius: 10px; box-shadow: 0 8px 18px rgba(142,59,90,.2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--green); font-weight: 900; font-size: 22px; letter-spacing: -1px; }
+.reel .stamp b { font-size: 56px; line-height: 1; }
+.reel .heart { position: absolute; color: var(--red); opacity: .35; font-weight: 900; }
+.reel .big { position: absolute; left: 70px; width: 780px; top: 860px; min-height: 300px;
   background: var(--green); color: #fff; border-radius: 36px; padding: 44px 48px;
   font-family: 'Black Han Sans', sans-serif; font-size: 88px; line-height: 1.18; word-break: keep-all;
   box-shadow: 0 14px 0 rgba(0,0,0,.18); display: flex; align-items: center; }
-.reel .say { position: absolute; left: 70px; width: 780px; top: 1190px; min-height: 200px;
-  font-size: 46px; font-weight: 800; line-height: 1.4; color: var(--ink);
+/* 작은 글씨: 흰 쪽지. 비어 있으면 숨김 */
+.reel .say { position: absolute; left: 70px; width: 780px; top: 1215px; min-height: 140px;
+  background: #fff; border-radius: 28px; padding: 26px 40px; box-shadow: 0 8px 0 rgba(142,59,90,.10);
+  font-size: 44px; font-weight: 800; line-height: 1.4; color: var(--ink);
   display: flex; align-items: center; word-break: keep-all; }
-.reel .handle { position: absolute; left: 70px; top: 1400px; font-size: 30px; font-weight: 700; color: var(--brown); }
+.reel .say:has(> div:empty) { display: none; }
+.reel .handle { position: absolute; left: 70px; top: 1385px; font-size: 30px; font-weight: 800; color: var(--brown); }
 """
 
 
@@ -52,7 +68,12 @@ def scene_html(big, say, handle, art=""):
 <style>{REEL_CSS}</style>
 </head><body>
 <div class="reel">
+  <span class="heart" style="left:40px;top:150px;font-size:54px;transform:rotate(-14deg)">♥</span>
+  <span class="heart" style="left:930px;top:880px;font-size:70px;transform:rotate(12deg)">♥</span>
+  <span class="heart" style="left:880px;top:1010px;font-size:38px">♥</span>
+  <span class="heart" style="left:960px;top:1330px;font-size:48px;transform:rotate(-8deg)">♥</span>
   <div class="art"{art_style(art)}></div>
+  <div class="stamp"><b>💌</b>연인우체국</div>
   <div class="big"><div>{lines(big)}</div></div>
   <div class="say"><div>{fmt(say)}</div></div>
   <div class="handle">{fmt(handle)}</div>
