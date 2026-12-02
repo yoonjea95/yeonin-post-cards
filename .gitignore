@@ -1,0 +1,7 @@
+.env
+build/
+out/
+*.log
+__pycache__/
+assets/bgm/*
+!assets/bgm/README.txt
