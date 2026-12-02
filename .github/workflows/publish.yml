@@ -44,10 +44,10 @@ jobs:
           if grep -l '"scenes"' "${files[@]}" >/dev/null; then
             sudo apt-get install -y -qq ffmpeg
             mkdir -p ~/.ssh && printf '%s\n' "$BGM_DEPLOY_KEY" > ~/.ssh/bgm && chmod 600 ~/.ssh/bgm
-            GIT_SSH_COMMAND="ssh -i ~/.ssh/bgm -o StrictHostKeyChecking=accept-new" \
-              git clone -q --depth 1 --filter=blob:none --sparse git@github.com:yoonjea95/yeonin-post-private.git /tmp/private
+            export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/bgm -o StrictHostKeyChecking=accept-new"
+            git clone -q --depth 1 --filter=blob:none --sparse git@github.com:yoonjea95/yeonin-post-private.git /tmp/private
             git -C /tmp/private sparse-checkout set bgm
-            cp -r /tmp/private/bgm/. assets/bgm/ && rm -rf /tmp/private ~/.ssh/bgm
+            cp -r /tmp/private/bgm/. assets/bgm/ && rm -rf /tmp/private ~/.ssh/bgm && unset GIT_SSH_COMMAND
           fi
           for f in "${files[@]}"; do
             base=$(basename "$f" .json)
