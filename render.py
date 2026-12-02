@@ -47,6 +47,10 @@ def lines(v):
     return fmt(v)
 
 
+def art_style(src):  # 원고별 그림 (저장소 기준 경로). 없으면 style.css 의 기본 그림
+    return f' style="background-image:url(\'../../{html.escape(src)}\')"' if src else ""
+
+
 def head(i, total):
     return (
         '<div class="head">\n  <div class="logo"></div>\n'
@@ -61,7 +65,7 @@ def card_html(c, i, total, handle):
     t = c.get("type")
     if t == "cover":
         return f"""<div class="card cover">
-  <div class="art"></div>
+  <div class="art"{art_style(c.get('art'))}></div>
   <div class="panel">
     <div class="tag">{fmt(c.get('tag'))}</div>
     <h1>{lines(c.get('title'))}</h1>

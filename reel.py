@@ -5,6 +5,7 @@
 원고 형식 (posts/*.json, queue/*.json 모두 같음):
 {
   "caption": "게시 캡션",
+  "art": "assets/art/그림.webp",         # 생략하면 assets/cover.webp
   "bgm": "assets/bgm/soft.mp3",          # 생략하면 assets/bgm 의 곡 중 원고마다 하나 (하위 폴더 제외). 없으면 무음
   "scenes": [
     {"text": ["화면 큰 글씨", "[[강조]] 가능"], "sub": "작은 글씨(생략 가능)", "sec": 3},
@@ -23,7 +24,7 @@ import shutil
 import subprocess
 import zlib
 
-from render import ROOT, fmt, lines, screenshot
+from render import ROOT, art_style, fmt, lines, screenshot
 
 FADE = 1.5  # 끝에서 음악이 줄어드는 시간(초)
 
@@ -44,14 +45,14 @@ html, body { width: 1080px; height: 1920px; }
 """
 
 
-def scene_html(big, say, handle):
+def scene_html(big, say, handle, art=""):
     return f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <link rel="stylesheet" href="../../template/style.css">
 <style>{REEL_CSS}</style>
 </head><body>
 <div class="reel">
-  <div class="art"></div>
+  <div class="art"{art_style(art)}></div>
   <div class="big"><div>{lines(big)}</div></div>
   <div class="say"><div>{fmt(say)}</div></div>
   <div class="handle">{fmt(handle)}</div>
@@ -99,7 +100,7 @@ def render_reel(data, browser, out_dir, build_dir, handle):
         if not big:
             raise SystemExit(f"장면 {n}: text(큰 글씨)가 비어 있습니다")
         html_file = build_dir / f"r{n:02d}.html"
-        html_file.write_text(scene_html(big, s.get("sub"), handle), encoding="utf-8")
+        html_file.write_text(scene_html(big, s.get("sub"), handle, data.get("art")), encoding="utf-8")
         png = build_dir / f"r{n:02d}.png"
         screenshot(browser, html_file, png, size="1080,1920")
         sec = float(s.get("sec") or seconds(big, s.get("sub")))
