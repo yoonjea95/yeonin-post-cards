@@ -32,13 +32,23 @@ jobs:
 
       # queue/2026-12-01_0700_제목.json 하나만 올리면: posts/제목.json 으로 옮기고 queue/2026-12-01_0700_제목/ 에 PNG·caption.txt 생성
       - name: 원고(JSON) 렌더링
+        env:
+          BGM_DEPLOY_KEY: ${{ secrets.BGM_DEPLOY_KEY }}
         run: |
           shopt -s nullglob
           files=(queue/*.json)
           [ ${#files[@]} -eq 0 ] && exit 0
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji
           # 릴스 원고("scenes")가 있으면 영상 도구도 설치
-          if grep -l '"scenes"' "${files[@]}" >/dev/null; then sudo apt-get install -y -qq ffmpeg; fi
+          # 릴스 원고("scenes")가 있으면 ffmpeg 설치 + 비공개 저장소에서 BGM 가져오기 (음원은 공개 저장소에 안 둠)
+          if grep -l '"scenes"' "${files[@]}" >/dev/null; then
+            sudo apt-get install -y -qq ffmpeg
+            mkdir -p ~/.ssh && printf '%s\n' "$BGM_DEPLOY_KEY" > ~/.ssh/bgm && chmod 600 ~/.ssh/bgm
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/bgm -o StrictHostKeyChecking=accept-new" \
+              git clone -q --depth 1 --filter=blob:none --sparse git@github.com:yoonjea95/yeonin-post-private.git /tmp/private
+            git -C /tmp/private sparse-checkout set bgm
+            cp -r /tmp/private/bgm/. assets/bgm/ && rm -rf /tmp/private ~/.ssh/bgm
+          fi
           for f in "${files[@]}"; do
             base=$(basename "$f" .json)
             if [[ ! $base =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4})_(.+)$ ]]; then
