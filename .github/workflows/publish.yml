@@ -2,7 +2,7 @@ name: Instagram 자동 게시
 
 on:
   schedule:
-    - cron: "5,35 * * * *"   # 30분마다 확인 (UTC 기준, 실제 실행은 몇 분 늦을 수 있음)
+    - cron: "7,37 * * * *"   # 30분마다 확인 (UTC 기준, 실제 실행은 몇 분 늦을 수 있음)
   push:
     paths: ["queue/*.json"]   # 핸드폰에서 원고를 올리면 바로 렌더링 (게시는 시간이 됐을 때만)
   workflow_dispatch:
