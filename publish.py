@@ -76,6 +76,30 @@ def pick_folder(name):
     return due[0][1] if due else None
 
 
+def find_dup(ig, caption):
+    """최근 게시물 중 캡션이 같은 것 (줄바꿈·공백 차이는 무시)"""
+    recent = api("GET", f"{ig}/media", fields="id,caption,permalink", limit="25").get("data", [])
+    norm = lambda s: " ".join((s or "").split())
+    return next((m for m in recent if norm(m.get("caption")) == norm(caption)), None)
+
+
+def media_publish(ig, container, caption):
+    """2207051(활동 제한)이 나도 실제로는 올라간 경우가 많아서, 같은 실행 안에서 1~2분 다시 확인한다"""
+    try:
+        return api("POST", f"{ig}/media_publish", creation_id=container)["id"]
+    except SystemExit as e:
+        if "2207051" not in str(e):
+            raise
+        print(f"{e}\n2207051 → 실제로 올라갔는지 확인합니다")
+        for _ in range(6):
+            time.sleep(20)
+            dup = find_dup(ig, caption)
+            if dup:
+                print("확인됨: 오류와 달리 게시돼 있음")
+                return dup["id"]
+        raise
+
+
 def publish(folder):
     video = folder / "reel.mp4"
     images = sorted(p for p in folder.glob("*.png"))
@@ -88,9 +112,7 @@ def publish(folder):
     ig = os.environ["IG_USER_ID"]
 
     # media_publish 가 오류를 내도 실제로는 올라가는 경우가 있어서, 같은 캡션이 이미 있으면 다시 올리지 않는다
-    recent = api("GET", f"{ig}/media", fields="id,caption,permalink", limit="25").get("data", [])
-    norm = lambda s: " ".join((s or "").split())  # 줄바꿈·공백 차이는 무시
-    dup = next((m for m in recent if norm(m.get("caption")) == norm(caption)), None)
+    dup = find_dup(ig, caption)
     if dup:
         print(f"이미 게시돼 있어 건너뜀: {dup.get('permalink')}")
         return finish(folder, dup["id"], dup.get("permalink"))
@@ -102,7 +124,7 @@ def publish(folder):
             params["cover_url"] = raw("cover.png")
         container = api("POST", f"{ig}/media", **params)["id"]
         wait_finished(container, "릴스", tries=60, every=10)  # 영상 처리는 몇 분 걸릴 수 있음
-        media_id = api("POST", f"{ig}/media_publish", creation_id=container)["id"]
+        media_id = media_publish(ig, container, caption)
         permalink = api("GET", media_id, fields="permalink").get("permalink")
         print(f"릴스 게시 완료: {permalink}")
         return finish(folder, media_id, permalink)
@@ -116,7 +138,7 @@ def publish(folder):
 
     carousel = api("POST", f"{ig}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)["id"]
     wait_finished(carousel, "캐러셀")
-    media_id = api("POST", f"{ig}/media_publish", creation_id=carousel)["id"]
+    media_id = media_publish(ig, carousel, caption)
     permalink = api("GET", media_id, fields="permalink").get("permalink")
     print(f"게시 완료: {permalink}")
     return finish(folder, media_id, permalink)
