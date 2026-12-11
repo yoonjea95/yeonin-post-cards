@@ -174,7 +174,7 @@ em { font-style: normal; color: var(--yellow); }
 .follow .bottom { bottom: 0; background: var(--green); color: var(--yellow); font-size: 44px; letter-spacing: 1px; }
 .follow .art {
   position: absolute; top: 135px; left: 0; width: 1080px; height: 1080px;
-  background: url('../assets/follow.webp') no-repeat center / cover;
+  background: #fff url('../assets/follow.webp') no-repeat center / contain;
 }
 
 .card.checklist::after { opacity: .06; }
